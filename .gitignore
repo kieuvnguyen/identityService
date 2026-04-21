@@ -10,7 +10,7 @@
 # Mobile Tools for Java (J2ME)
 .mtj.tmp/
 
-# Package Files #
+# Package Files
 *.jar
 *.war
 *.nar
@@ -19,13 +19,11 @@
 *.tar.gz
 *.rar
 
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
+# virtual machine crash logs
 hs_err_pid*
 replay_pid*
 
-# ===== Spring Boot  =====
-
-# Build
+# Spring Boot / Maven / Gradle
 target/
 build/
 .gradle/
@@ -39,10 +37,10 @@ build/
 .DS_Store
 Thumbs.db
 
-# Env / config
+# Env / local config
 .env
 application-local.yml
 application-local.properties
 
-# Logs
+# Logs folder
 logs/
