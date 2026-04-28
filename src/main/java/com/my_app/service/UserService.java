@@ -2,6 +2,7 @@ package com.my_app.service;
 
 
 import com.my_app.constant.PredefinedRole;
+import com.my_app.dto.request.PasswordCreationRequest;
 import com.my_app.dto.request.UserCreationRequest;
 import com.my_app.dto.request.UserUpdateRequest;
 import com.my_app.dto.response.UserResponse;
@@ -21,6 +22,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.util.HashSet;
 import java.util.List;
@@ -49,6 +51,25 @@ public class UserService {
         return userMapper.toUserResponse(userRepository.save(user));
     }
 
+
+    public void createPassword(PasswordCreationRequest request){
+        var username = SecurityContextHolder.getContext().getAuthentication().getName();
+        var user = userRepository.findByUsername(username).orElseThrow(()->{
+            throw new AppException(ErrorCode.USER_NOT_EXISTED);
+        });
+
+        if(StringUtils.hasText(user.getPassword())){
+            throw new AppException(ErrorCode.PASSWORD_EXISTED);
+        };
+
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        userRepository.save(user);
+
+    }
+
+
+
+
     @PreAuthorize("hasRole('ADMIN')")
     public List<UserResponse> getUsers(){
         return userRepository.findAll().stream()
@@ -68,7 +89,9 @@ public class UserService {
         var user = userRepository.findByUsername(username).orElseThrow(()->
                 new AppException(ErrorCode.USER_NOT_EXISTED));
 
-        return userMapper.toUserResponse(user);
+        var userResponse =  userMapper.toUserResponse(user);
+        userResponse.setNoPassword(!StringUtils.hasText(user.getPassword()));
+        return userResponse;
     }
 
 
