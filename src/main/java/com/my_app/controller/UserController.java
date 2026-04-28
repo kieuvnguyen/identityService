@@ -1,9 +1,11 @@
 package com.my_app.controller;
 
+import com.my_app.dto.request.PasswordCreationRequest;
 import com.my_app.dto.request.UserCreationRequest;
 import com.my_app.dto.request.UserUpdateRequest;
 import com.my_app.dto.response.UserResponse;
 import com.my_app.service.UserService;
+import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -28,6 +30,14 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(userService.createUser(request));
     }
+
+    @PostMapping("/create-password")
+    ResponseEntity<String> createPassword(@RequestBody @Valid PasswordCreationRequest request) {
+        userService.createPassword(request);
+        return ResponseEntity.ok("Password created, you could use it to log in");
+    }
+
+
 
     @GetMapping
     ResponseEntity<List<UserResponse>> getUsers() {

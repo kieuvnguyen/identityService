@@ -1,17 +1,18 @@
 package com.my_app.service;
 
-import com.my_app.dto.request.AuthenticationRequest;
-import com.my_app.dto.request.IntrospectRequest;
-import com.my_app.dto.request.LogoutRequest;
-import com.my_app.dto.request.RefreshTokenRequest;
+import com.my_app.constant.PredefinedRole;
+import com.my_app.dto.request.*;
 import com.my_app.dto.response.AuthenticationResponse;
 import com.my_app.dto.response.IntrospectResponse;
 import com.my_app.entity.InvalidatedToken;
+import com.my_app.entity.Role;
 import com.my_app.entity.User;
 import com.my_app.exception.AppException;
 import com.my_app.exception.ErrorCode;
 import com.my_app.repository.InvalidatedTokenRepository;
+import com.my_app.repository.httpclientrepo.OutboundIdentityClient;
 import com.my_app.repository.UserRepository;
+import com.my_app.repository.httpclientrepo.OutboundUserClient;
 import com.nimbusds.jose.*;
 import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.MACVerifier;
@@ -31,10 +32,7 @@ import org.springframework.util.CollectionUtils;
 import java.text.ParseException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Collection;
-import java.util.Date;
-import java.util.StringJoiner;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -43,6 +41,8 @@ import java.util.UUID;
 public class AuthenticationService {
     UserRepository userRepository;
     InvalidatedTokenRepository invalidatedTokenRepository;
+    OutboundIdentityClient outboundIdentityClient;
+    OutboundUserClient outboundUserClient;
 
 
     @NonFinal
@@ -56,6 +56,23 @@ public class AuthenticationService {
     @NonFinal
     @Value("${jwt.refreshable-duration}")
     protected long REFRESHABLE_DURATION;
+
+    @NonFinal
+    @Value("${outbound.identity.client-id}")
+    protected String CLIENT_ID;
+
+    @NonFinal
+    @Value("${outbound.identity.client-secret}")
+    protected String CLIENT_SECRET;
+
+    @NonFinal
+    @Value("${outbound.identity.redirect-uri}")
+    protected String REDIRECT_URI;
+
+    @NonFinal
+    protected final String GRANT_TYPE = "authorization_code";
+
+
 
     public AuthenticationResponse authenticate(AuthenticationRequest request) throws JOSEException {
         PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
@@ -89,6 +106,44 @@ public class AuthenticationService {
 
         return IntrospectResponse.builder()
                 .valid(isValid)
+                .build();
+    }
+
+    public AuthenticationResponse outboundAuthentication(String code) throws JOSEException {
+        var response = outboundIdentityClient.exchangeToken(
+                ExchangeTokenRequest.builder()
+                        .code(code)
+                        .clientId(CLIENT_ID)
+                        .clientSecret(CLIENT_SECRET)
+                        .redirectUri(REDIRECT_URI)
+                        .grantType(GRANT_TYPE)
+                        .build());
+
+
+        //get user info from Google
+        var userInfo = outboundUserClient.getUserInfo("json", response.getAccessToken());
+
+        Set<Role> roles = new HashSet<>();
+        roles.add(Role.builder().name(PredefinedRole.USER_ROLE).build());
+
+        // Onboard user
+        var user = userRepository.findByUsername(userInfo.getEmail()).orElseGet(
+                ()-> userRepository.save(User.builder()
+                                .username(userInfo.getEmail())
+                                .firstName(userInfo.getGivenName())
+                                .lastName(userInfo.getFamilyName())
+                                .roles(roles)
+                        .build())
+        );
+
+
+        //generate app token
+        var token = generateToken(user);
+
+
+        return AuthenticationResponse.builder()
+                .token(token)
+                .isAuthenticated(true)
                 .build();
     }
 

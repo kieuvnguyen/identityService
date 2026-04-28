@@ -17,7 +17,7 @@ public class UserResponse {
     String username;
     String firstName;
     String lastName;
-
+    Boolean noPassword;
     Set<RoleResponse> roles;
 
 }

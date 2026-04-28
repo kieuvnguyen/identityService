@@ -44,3 +44,8 @@ application-local.properties
 
 # Logs folder
 logs/
+
+# ===== LOCAL FILES (không commit) =====
+
+#Local run script (set env to run local app)
+run.ps1
